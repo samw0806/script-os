@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "outline",
+  "description": "long-arc-planning 输出：长线结构。不是分集标题，而是阶段性高潮 + reveal 节奏 + cliffhanger 分布。",
+  "type": "object",
+  "required": ["id", "total_episodes", "act_structure", "reveal_schedule", "cliffhanger_schedule", "episode_beats"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "total_episodes": { "type": "integer", "minimum": 4, "maximum": 200 },
+    "format": {
+      "type": "string",
+      "enum": ["1min_vertical", "2min_vertical", "3min_vertical", "10min_horizontal", "other"]
+    },
+    "act_structure": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["act", "episodes", "spine", "peak_beat"],
+        "additionalProperties": false,
+        "properties": {
+          "act": { "type": "string", "description": "如 '第一幕', 'act-2'" },
+          "episodes": { "type": "string", "description": "如 'E01-E10'" },
+          "spine": { "type": "string", "description": "这一幕的主线驱动力" },
+          "peak_beat": { "type": "string", "description": "这一幕的阶段性高潮" }
+        }
+      }
+    },
+    "reveal_schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["episode", "secret_id", "revealed_to"],
+        "additionalProperties": false,
+        "properties": {
+          "episode": { "type": "string", "description": "如 'E07' 或 'E15-E18'" },
+          "secret_id": { "type": "string", "description": "对应 characters.hidden_identity 或自定义秘密 ID" },
+          "revealed_to": {
+            "type": "array",
+            "items": { "type": "string", "description": "角色 char_id 或 'audience'" }
+          }
+        }
+      }
+    },
+    "cliffhanger_schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["episode", "kind", "summary"],
+        "additionalProperties": false,
+        "properties": {
+          "episode": { "type": "string", "description": "如 'E01' 末尾" },
+          "kind": { "type": "string", "description": "如 'identity_reveal_threat', 'humiliation_setup', 'betrayal'" },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "episode_beats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["episode", "title", "beats"],
+        "additionalProperties": false,
+        "properties": {
+          "episode": { "type": "string", "pattern": "^E[0-9]{2,3}$" },
+          "title": { "type": "string" },
+          "beats": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string" },
+            "description": "本集 3-8 个节拍；不是完整剧情，是结构"
+          },
+          "cliffhanger": { "type": "string", "description": "本集末钩子；可选" }
+        }
+      }
+    }
+  },
+  "not": {
+    "anyOf": [
+      { "required": ["camera"] },
+      { "required": ["lens"] },
+      { "required": ["framing"] },
+      { "required": ["storyboard_grammar"] },
+      { "required": ["shot_list"] }
+    ]
+  }
+}

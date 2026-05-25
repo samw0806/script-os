@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Env
+.env
+.env.local
+
+# Runtime artifacts — projects 内容是用户产物，但 audit log 和临时文件不入库
+projects/*/audit.jsonl
+projects/*/_staging/
+projects/*/versions/
+
+# OS
+.DS_Store
+
+# Editor
+.idea/
+.vscode/

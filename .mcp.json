@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "script-os-state": {
+      "command": "python",
+      "args": ["-m", "infra.mcp_server.server"],
+      "env": {
+        "SCRIPT_OS_ROOT": "${workspaceFolder}",
+        "PYTHONPATH": "${workspaceFolder}"
+      }
+    }
+  }
+}

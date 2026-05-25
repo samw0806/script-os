@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "analysis",
+  "description": "drama-analysis 输出：爆款拆解 / 已有剧本诊断结果。回答的是『为什么观众会继续看』。",
+  "type": "object",
+  "required": ["id", "source_kind", "hook_structure", "reveal_schedule", "emotional_wave", "pacing_notes", "reusable_patterns"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "source_kind": {
+      "type": "string",
+      "enum": ["viral_clip", "existing_script", "novel_chapter", "concept_pitch", "other"]
+    },
+    "source_ref": {
+      "type": "string",
+      "description": "外部素材的引用（标题 / URL / 文件路径），不强制"
+    },
+    "hook_structure": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["position", "kind", "summary"],
+        "additionalProperties": false,
+        "properties": {
+          "position": { "type": "string", "description": "如 'opening', 'midpoint', 'end-of-ep1'" },
+          "kind": { "type": "string", "description": "如 'identity_reveal', 'humiliation', 'misunderstanding'" },
+          "summary": { "type": "string", "minLength": 1 },
+          "intensity": { "type": "integer", "minimum": 1, "maximum": 10 }
+        }
+      }
+    },
+    "reveal_schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["beat", "what_is_revealed"],
+        "additionalProperties": false,
+        "properties": {
+          "beat": { "type": "string", "description": "锚点：如 'E03 中段', '主线第二幕'" },
+          "what_is_revealed": { "type": "string" },
+          "to_whom": { "type": "string", "description": "角色 / 观众 / 二者" }
+        }
+      }
+    },
+    "emotional_wave": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["beat", "valence", "intensity"],
+        "additionalProperties": false,
+        "properties": {
+          "beat": { "type": "string" },
+          "valence": { "type": "string", "enum": ["positive", "negative", "mixed"] },
+          "intensity": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "pacing_notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "avg_beats_per_minute": { "type": "number" },
+        "cliffhanger_cadence": { "type": "string", "description": "如 '每 2 分钟一个钩子'" },
+        "dialogue_density": { "type": "string", "enum": ["sparse", "balanced", "dense"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "reusable_patterns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "essence"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "essence": { "type": "string", "description": "这个模式可复用到其它剧的核心机制" },
+          "examples_seen": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "BANNED_FIELDS_explanation": {
+      "type": "null",
+      "description": "禁用字段（hook 会拦截）：camera / lens / framing / storyboard_grammar / shot_list。这些属于视觉层。"
+    }
+  },
+  "not": {
+    "anyOf": [
+      { "required": ["camera"] },
+      { "required": ["lens"] },
+      { "required": ["framing"] },
+      { "required": ["storyboard_grammar"] },
+      { "required": ["shot_list"] }
+    ]
+  }
+}

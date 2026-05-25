@@ -1,0 +1,21 @@
+[project]
+name = "script-os"
+version = "0.1.0"
+description = "中文短剧 Creative OS — 剧本层"
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema>=4.21",
+    "mcp>=1.0",
+]
+
+[project.scripts]
+script-os-mcp = "infra.mcp_server.server:main"
+script-os-init = "scripts.init_project:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["infra*", "scripts*"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

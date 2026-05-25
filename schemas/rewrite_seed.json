@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rewrite_seed",
+  "description": "rewrite-trope 的最终产物：可以喂给 character-design + long-arc-planning 的种子。",
+  "type": "object",
+  "required": ["id", "premise", "target_audience", "lead_setup", "core_conflict", "payoff_machine"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "based_on_mapping_id": { "type": "string", "description": "对应的 trope_mapping artifact id" },
+    "premise": { "type": "string", "description": "一句话剧情前提" },
+    "target_audience": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gender_lean": { "type": "string", "enum": ["male", "female", "all"] },
+        "age_band": { "type": "string" },
+        "vertical": { "type": "string", "description": "如 '豪门虐恋'" }
+      }
+    },
+    "lead_setup": {
+      "type": "object",
+      "required": ["protagonist", "hidden_truth"],
+      "additionalProperties": false,
+      "properties": {
+        "protagonist": { "type": "string", "description": "主角表象的人设设定（不是完整 character_design）" },
+        "hidden_truth": { "type": "string", "description": "主角的隐藏身份/真实背景，用于后续 reveal" }
+      }
+    },
+    "core_conflict": { "type": "string", "description": "中长线核心冲突；一段话" },
+    "payoff_machine": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["kind", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "type": "string", "enum": ["humiliation_reverse", "identity_reveal", "wealth_reveal", "misunderstanding_resolve", "betrayal_payback", "obsessive_devotion", "rivalry_crush", "other"] },
+          "description": { "type": "string" }
+        }
+      }
+    }
+  },
+  "not": {
+    "anyOf": [
+      { "required": ["camera"] }, { "required": ["lens"] },
+      { "required": ["framing"] }, { "required": ["storyboard_grammar"] },
+      { "required": ["shot_list"] }
+    ]
+  }
+}

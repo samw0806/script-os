@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "review",
+  "description": "reviewer skill 输出。Reviewer 不 block，不修改原 artifact；它只产出 review artifact，advisor 自己查 review 决定要不要建议返工。",
+  "type": "object",
+  "required": ["id", "target", "verdict", "notes"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "reviewer_skill": {
+      "type": "string",
+      "description": "如 hook-reviewer / pacing-reviewer / platform-style-reviewer",
+      "enum": ["hook-reviewer", "pacing-reviewer", "emotion-reviewer", "cliffhanger-reviewer", "platform-style-reviewer", "compliance-reviewer", "other"]
+    },
+    "target": {
+      "type": "object",
+      "required": ["artifact_type", "artifact_id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_type": { "type": "string" },
+        "artifact_id": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "verdict": { "type": "string", "enum": ["pass", "concerns", "rework"] },
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["severity", "where", "issue"],
+        "additionalProperties": false,
+        "properties": {
+          "severity": { "type": "string", "enum": ["info", "warn", "block"] },
+          "where": { "type": "string", "description": "如 'E03 第 2 个 beat' 或 'C02.flaw'" },
+          "issue": { "type": "string" },
+          "suggestion": { "type": "string" }
+        }
+      }
+    }
+  }
+}

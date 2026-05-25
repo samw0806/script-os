@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>script-os 实施计划</title>
+<style>
+  :root {
+    --bg:        #faf6ee;
+    --surface:   #ffffff;
+    --ink:       #1c1815;
+    --muted:     #6b6358;
+    --border:    #e2dac8;
+    --line:      #cbc3ae;
+    --red:       #8b1f1f;
+    --red-soft:  #fdecec;
+    --gold:      #a8804a;
+    --green:     #3a7d44;
+    --green-soft:#e6f0e3;
+    --amber:     #b8741f;
+    --amber-soft:#fbf0d8;
+    --slate:     #3b5063;
+    --slate-soft:#e6ecf2;
+    --note:      #fff4cc;
+    --note-edge: #e8d585;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", system-ui, sans-serif;
+    line-height: 1.7;
+    font-size: 15.5px;
+  }
+  h1, h2, h3, h4 {
+    font-family: "Source Han Serif SC", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 0.88em;
+  }
+  code { word-break: break-word; overflow-wrap: anywhere; background: #efe9da; padding: 1px 5px; border-radius: 3px; color: #4a3a2a; }
+  pre { background: #f3ecdb; border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.55; }
+  pre code { background: none; padding: 0; color: var(--ink); }
+  a { color: var(--red); text-decoration: none; border-bottom: 1px dotted var(--red); }
+  a:hover { border-bottom-style: solid; }
+
+  header {
+    background: linear-gradient(180deg, #f4ecd8 0%, #faf6ee 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 36px 32px 24px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    letter-spacing: -0.5px;
+  }
+  header .sub {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  header .path {
+    margin: 0 0 18px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--gold);
+    word-break: break-all;
+  }
+  .progress-band {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+  }
+  .progress-band .meta { font-size: 13px; color: var(--muted); }
+  .progress-band strong { color: var(--ink); font-weight: 600; }
+  .pbar {
+    flex: 1;
+    min-width: 220px;
+    height: 10px;
+    background: #efe9da;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .pbar > div { height: 100%; background: linear-gradient(90deg, var(--red) 0%, var(--gold) 100%); transition: width 0.4s; }
+
+  nav.toc {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(250,246,238,0.96);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 32px;
+  }
+  nav.toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  nav.toc a {
+    border: none;
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  nav.toc a:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+  main { padding: 28px 32px 120px; }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 26px 28px 22px;
+    margin: 22px auto;
+    max-width: 980px;
+    scroll-margin-top: 80px;
+  }
+  section > h2 {
+    margin: 0 0 16px;
+    font-size: 22px;
+    border-bottom: 2px solid var(--red);
+    padding-bottom: 8px;
+    display: inline-block;
+  }
+  section p { margin: 10px 0; }
+  section ul, section ol { padding-left: 22px; }
+
+  /* ========== Architecture diagram ========== */
+  .arch-diagram { margin: 18px 0 14px; }
+  .arch-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 18px 0;
+  }
+  .arch-layer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .arch-layer .badge {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #fff;
+    font-family: Georgia, serif;
+    font-weight: bold;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+  }
+  .arch-layer .body { flex: 1; min-width: 0; }
+  .arch-layer .body .ttl { font-weight: 600; font-size: 15px; }
+  .arch-layer .body .desc { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .arch-layer.A { background: linear-gradient(90deg, #fdecec 0%, #fff 100%); border-color: #f3c8c8; }
+  .arch-layer.A .badge { background: var(--red); }
+  .arch-layer.B { background: linear-gradient(90deg, #faecd6 0%, #fff 100%); border-color: #ead7b3; }
+  .arch-layer.B .badge { background: var(--gold); }
+  .arch-layer.C { background: linear-gradient(90deg, #e6ecf2 0%, #fff 100%); border-color: #c6d0db; }
+  .arch-layer.C .badge { background: var(--slate); }
+  .arch-layer.D { background: linear-gradient(90deg, #efe9da 0%, #fff 100%); border-color: var(--line); }
+  .arch-layer.D .badge { background: #4a4035; }
+
+  /* ========== Tables ========== */
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: #f1eadb; font-weight: 600; font-size: 13.5px; color: var(--ink); }
+  tbody tr:hover { background: #fbf7eb; }
+
+  /* ========== Skill grid ========== */
+  .skill-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .skill-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .skill-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: var(--surface);
+  }
+  .skill-card .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--slate-soft);
+    color: var(--slate);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .skill-card.workflow {
+    background: var(--red-soft);
+    border-color: #f0c8c8;
+  }
+  .skill-card.workflow .tag { background: var(--red); color: #fff; }
+  .skill-card .name { font-family: Georgia, serif; font-size: 16px; font-weight: 600; margin: 6px 0 4px; }
+  .skill-card .why { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* ========== Phase timeline ========== */
+  .phase-list { margin: 14px 0; display: flex; flex-direction: column; gap: 14px; }
+  .phase {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: var(--surface);
+    position: relative;
+  }
+  .phase.complete { border-left: 4px solid var(--green); }
+  .phase.progress { border-left: 4px solid var(--amber); }
+  .phase.pending  { border-left: 4px solid var(--muted); }
+  .phase-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .phase-head .num {
+    font-family: Georgia, serif;
+    font-weight: bold;
+    font-size: 16px;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .phase-head .ttl { font-weight: 600; font-size: 15px; flex: 1; min-width: 0; }
+  .phase-head .stat {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .phase.complete .stat { background: var(--green-soft); color: var(--green); }
+  .phase.progress .stat { background: var(--amber-soft); color: var(--amber); }
+  .phase.pending  .stat { background: #efe9da; color: var(--muted); }
+  .checklist { list-style: none; padding: 0; margin: 6px 0 0; }
+  .checklist li { padding: 3px 0; line-height: 1.6; font-size: 14px; }
+  .checklist li.sub { padding-left: 26px; }
+  .checklist label { cursor: pointer; display: inline-flex; align-items: flex-start; gap: 8px; }
+  .checklist input[type=checkbox] { accent-color: var(--red); width: 14px; height: 14px; margin-top: 4px; flex: 0 0 auto; }
+  .checklist input:checked + span { text-decoration: line-through; color: var(--muted); }
+
+  /* ========== Risk table colors ========== */
+  .risk-table td:first-child { font-weight: 600; }
+  .risk-table tr td:nth-child(2) { color: var(--muted); }
+  .risk-table tbody tr { border-left: 3px solid var(--gold); }
+
+  /* ========== Completion criteria ========== */
+  ol.criteria { counter-reset: c; padding: 0; list-style: none; }
+  ol.criteria li {
+    counter-increment: c;
+    padding: 10px 12px 10px 48px;
+    position: relative;
+    background: #fbf7eb;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 8px 0;
+  }
+  ol.criteria li::before {
+    content: counter(c);
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    width: 24px; height: 24px;
+    background: var(--red);
+    color: #fff;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-family: Georgia, serif;
+    font-size: 13px;
+    font-weight: bold;
+  }
+
+  /* ========== Annotation slot ========== */
+  details.annotation {
+    margin-top: 18px;
+    background: var(--note);
+    border: 1px dashed var(--note-edge);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    font-style: italic;
+  }
+  details.annotation summary {
+    cursor: pointer;
+    color: #7a5d10;
+    font-weight: 500;
+    list-style: none;
+    user-select: none;
+  }
+  details.annotation summary::-webkit-details-marker { display: none; }
+  details.annotation[open] summary { margin-bottom: 8px; }
+  details.annotation textarea {
+    width: 100%;
+    border: 1px solid var(--note-edge);
+    background: #fffdee;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-style: italic;
+    font-size: 13.5px;
+    resize: vertical;
+    color: #4a3a13;
+    line-height: 1.6;
+  }
+  details.annotation textarea:focus { outline: 2px solid var(--note-edge); }
+
+  /* ========== Export button + modal ========== */
+  #export-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 100;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+    letter-spacing: 0.3px;
+  }
+  #export-btn:hover { background: var(--red); }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .modal.hidden { display: none; }
+  .modal-inner {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 20px;
+    max-width: 760px;
+    width: 100%;
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal-inner h3 { margin: 0; font-family: Georgia, serif; }
+  .modal-inner p { margin: 0; color: var(--muted); font-size: 13px; }
+  .modal-inner textarea {
+    flex: 1;
+    min-height: 360px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    background: #fbf7eb;
+    line-height: 1.55;
+    resize: vertical;
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .modal-actions button {
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .modal-actions button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .modal-actions button.primary:hover { background: var(--red); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 32px;
+    z-index: 300;
+    background: var(--green);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.15);
+  }
+
+  /* ========== Mobile ========== */
+  @media (max-width: 820px) {
+    header { padding: 24px 16px 18px; }
+    main { padding: 18px 12px 120px; }
+    nav.toc { padding: 8px 12px; }
+    section { padding: 20px 16px 16px; margin: 14px auto; }
+    section > h2 { font-size: 19px; }
+    .skill-row { grid-template-columns: 1fr; }
+    th, td { padding: 7px 8px; font-size: 12.5px; }
+    table { font-size: 13px; }
+    .arch-layer { padding: 10px 12px; }
+    .arch-layer .badge { width: 32px; height: 32px; font-size: 16px; }
+    .arch-layer .body .ttl { font-size: 14px; }
+    .arch-layer .body .desc { font-size: 12px; }
+    header h1 { font-size: 22px; }
+    #export-btn { right: 14px; bottom: 14px; padding: 10px 14px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>script-os 实施计划</h1>
+    <p class="sub">中文短剧 Creative OS — 剧本层 v1（视觉层留空）</p>
+    <p class="path">/Users/wangyansheng/code/drama-project/script-os/</p>
+    <div class="progress-band">
+      <div class="meta">总体进度：<strong id="prog-done">0</strong> / <strong id="prog-total">0</strong> 项已完成（<span id="prog-pct">0</span>%）</div>
+      <div class="pbar"><div id="prog-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <ul>
+    <li><a href="#overall-goal">总体目标</a></li>
+    <li><a href="#architecture">架构总览</a></li>
+    <li><a href="#decisions">关键设计决策</a></li>
+    <li><a href="#skills">7 个 Skill</a></li>
+    <li><a href="#artifacts">Artifact 类型</a></li>
+    <li><a href="#state-layout">目录布局</a></li>
+    <li><a href="#phases">实施阶段</a></li>
+    <li><a href="#risks">风险点</a></li>
+    <li><a href="#criteria">完成判定</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<section id="overall-goal" data-section-id="overall-goal" data-source-heading="总体目标">
+  <h2>总体目标</h2>
+  <p>让模型专注创作判断，把确定性行为全部下沉。Claude Code 通过对话生产剧本：爆款拆解、类型迁移、人设设计、长线结构、单集展开、语言润色。</p>
+  <p>四层职责严格分离：</p>
+  <ul>
+    <li><strong style="color: var(--red)">A. Orchestration（编排）</strong> — 只建议下一步，不做创作</li>
+    <li><strong style="color: var(--gold)">B. Cognition（认知）</strong> — 唯一参与创作判断的层</li>
+    <li><strong style="color: var(--slate)">C. Infrastructure（基建）</strong> — runtime，不参与审美</li>
+    <li><strong style="color: #4a4035">D. Hooks（边界）</strong> — 硬约束，不做"不够爽"类判断</li>
+  </ul>
+  <details class="annotation" data-annotation-for="overall-goal">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="architecture" data-section-id="architecture-overview" data-source-heading="架构总览">
+  <h2>架构总览</h2>
+  <div class="arch-stack">
+    <div class="arch-layer A">
+      <div class="badge">A</div>
+      <div class="body">
+        <div class="ttl">Orchestration — 编排层（workflow-advisor）</div>
+        <div class="desc">状态诊断 / 推荐下一步 / 判断返工。不写剧情、不写对白、不写分镜。</div>
+      </div>
+    </div>
+    <div class="arch-layer B">
+      <div class="badge">B</div>
+      <div class="body">
+        <div class="ttl">Cognition — 认知层（6 个高内聚剧本 skill）</div>
+        <div class="desc">drama-analysis · rewrite-trope · character-design · long-arc-planning · episode-writing · script-polish。<br>少量高内聚 skill + 大量 references / few-shot + 薄 scripts。</div>
+      </div>
+    </div>
+    <div class="arch-layer C">
+      <div class="badge">C</div>
+      <div class="body">
+        <div class="ttl">Infrastructure — 基建层（Creative Runtime）</div>
+        <div class="desc">lib（唯一事实源）+ MCP server（只读 + 预检，不暴露 save）+ Hooks。runtime，不参与审美。</div>
+      </div>
+    </div>
+    <div class="arch-layer D">
+      <div class="badge">D</div>
+      <div class="body">
+        <div class="ttl">Hooks — 边界层（pre_state_write）</div>
+        <div class="desc">硬约束：boundary / artifact completeness / cost / DAG。不做"不够爽""节奏差"类创作判断。</div>
+      </div>
+    </div>
+  </div>
+  <pre><code>script-os/
+├── infra/                  ← C + D 层
+│   ├── lib/                唯一事实源（paths/schema/registry/audit/artifact_store/diff）
+│   ├── mcp_server/         只读 + 预检 MCP（不暴露 save）
+│   └── hooks/              pre_state_write：边界 + 完整性
+├── skills/                 ← A + B 层
+│   ├── workflow-advisor/   A. 状态诊断 / 推荐下一步
+│   ├── drama-analysis/     B1. 爆款拆解 + 剧本诊断
+│   ├── rewrite-trope/      B2. 工业化类型迁移
+│   ├── character-design/   B3. 人设 + 关系张力
+│   ├── long-arc-planning/  B4. 长线结构
+│   ├── episode-writing/    B5. 单集展开
+│   └── script-polish/      B6. 中文短剧语言强化
+├── schemas/                JSON Schema：剧本层 artifact 数据契约
+├── projects/               运行时生成的剧本项目（每项目一个子目录）
+├── visual/                 视觉层占位（不在 v1 范围）
+├── scripts/                init_project / run_mcp 启动脚本
+├── .mcp.json               Claude Code 默认 MCP 配置
+└── .claude/                hooks 配置</code></pre>
+  <details class="annotation" data-annotation-for="architecture-overview">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="decisions" data-section-id="key-decisions" data-source-heading="关键设计决策">
+  <h2>关键设计决策</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>决策项</th><th>决策</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>Skill 形态</td><td>标准 <code>SKILL.md</code>（frontmatter + body）</td><td>便携到 fast-agent 等其它 host</td></tr>
+        <tr><td>MCP 暴露能力</td><td>只读 + 预检（<strong>不</strong>暴露 save）</td><td>持久化由 runtime 自动完成，不让 LLM 决定 versioning</td></tr>
+        <tr><td>持久化触发</td><td>Write → PreToolUse hook 校验 → PostToolUse 自动 version + registry + audit</td><td>严格按 spec："Claude 生成内容 → Write/Edit → pre_state_write → runtime 接管"</td></tr>
+        <tr><td>Lifecycle</td><td>极简两态：<code>draft</code> / <code>release_ready</code></td><td>不引入 approved/deprecated；version 机制天然处理</td></tr>
+        <tr><td>版本策略</td><td>自然单元全量替换 + 单调 int version</td><td>不引入 JSONPatch；单元 = 编剧实际工作粒度</td></tr>
+        <tr><td>边界</td><td>Hook 拦截剧本层 artifact 出现 <code>camera</code> / <code>lens</code> / <code>framing</code> / <code>storyboard_grammar</code></td><td>把"视觉层"挡在剧本层外</td></tr>
+        <tr><td>API key</td><td>占位 + <code>.env.example</code>，不接通</td><td>v1 不到视觉层</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details class="annotation" data-annotation-for="key-decisions">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="skills" data-section-id="skills-overview" data-source-heading="7 个 Skill 概要">
+  <h2>7 个 Skill 概要</h2>
+  <div class="skill-grid">
+    <div class="skill-card workflow">
+      <span class="tag">A. ORCHESTRATION</span>
+      <div class="name">workflow-advisor</div>
+      <div class="why">创作导演 / 制片统筹。输入当前项目状态，输出 next action suggestion + skill routing。<strong>不写剧情、对白、分镜。</strong></div>
+    </div>
+    <div class="skill-row">
+      <div class="skill-card">
+        <span class="tag">B1</span>
+        <div class="name">drama-analysis</div>
+        <div class="why">合并了 hook / reversal / emotion / pacing / reveal 五种分析。<br><em>为什么观众会继续看？</em></div>
+      </div>
+      <div class="skill-card">
+        <span class="tag">B2</span>
+        <div class="name">rewrite-trope</div>
+        <div class="why">工业化类型迁移。<br>保留爽感机制，替换题材。</div>
+      </div>
+      <div class="skill-card">
+        <span class="tag">B3</span>
+        <div class="name">character-design</div>
+        <div class="why">人设 + 关系张力 + 隐藏身份。<br>人设服务于关系冲突。</div>
+      </div>
+    </div>
+    <div class="skill-row">
+      <div class="skill-card">
+        <span class="tag">B4</span>
+        <div class="name">long-arc-planning</div>
+        <div class="why">20/40/80/100 集结构。<br>不是分集标题，是阶段性高潮。</div>
+      </div>
+      <div class="skill-card">
+        <span class="tag">B5</span>
+        <div class="name">episode-writing</div>
+        <div class="why">单集场景/对白/动作展开。<br>不重设计长线，不写分镜。</div>
+      </div>
+      <div class="skill-card">
+        <span class="tag">B6</span>
+        <div class="name">script-polish</div>
+        <div class="why">中文短剧语言强化。<br>更短、更狠、更像演员说的话。</div>
+      </div>
+    </div>
+  </div>
+  <details class="annotation" data-annotation-for="skills-overview">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="artifacts" data-section-id="artifact-types" data-source-heading="Artifact 类型">
+  <h2>Artifact 类型</h2>
+  <p>剧本层 v1 共 <strong>7 种 artifact</strong>：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>类型</th><th>来源</th><th>形态</th></tr></thead>
+      <tbody>
+        <tr><td><code>analysis</code></td><td>drama-analysis</td><td>JSON</td></tr>
+        <tr><td><code>characters</code></td><td>character-design</td><td>JSON</td></tr>
+        <tr><td><code>outline</code></td><td>long-arc-planning</td><td>JSON</td></tr>
+        <tr><td><code>episode</code></td><td>episode-writing</td><td>Markdown</td></tr>
+        <tr><td><code>trope_mapping</code></td><td>rewrite-trope</td><td>JSON</td></tr>
+        <tr><td><code>rewrite_seed</code></td><td>rewrite-trope</td><td>JSON</td></tr>
+        <tr><td><code>review</code></td><td>reviewer skill（不阻塞）</td><td>JSON</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details class="annotation" data-annotation-for="artifact-types">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="state-layout" data-section-id="state-layout" data-source-heading="项目状态目录布局">
+  <h2>项目状态目录布局</h2>
+  <pre><code>projects/&lt;slug&gt;/
+├── project.json                项目元数据
+├── state/
+│   ├── analysis/&lt;id&gt;.json
+│   ├── characters/&lt;id&gt;.json
+│   ├── outline/&lt;id&gt;.json
+│   ├── episodes/E&lt;nn&gt;.md
+│   ├── trope_mapping/&lt;id&gt;.json
+│   ├── rewrite_seed/&lt;id&gt;.json
+│   └── review/&lt;id&gt;.json
+├── versions/&lt;type&gt;/&lt;id&gt;.v&lt;n&gt;.{json,md}    历次版本
+├── registry.json                          artifact 索引（latest version / status）
+└── audit.jsonl                            留痕</code></pre>
+  <details class="annotation" data-annotation-for="state-layout">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="phases" data-section-id="phases" data-source-heading="实施阶段">
+  <h2>实施阶段</h2>
+  <div class="phase-list">
+
+    <div class="phase complete" data-phase-id="phase-1" data-source-heading="Phase 1 — 顶层骨架 ✅ 已完成">
+      <div class="phase-head">
+        <span class="num">Phase 1</span>
+        <span class="ttl">顶层骨架</span>
+        <span class="stat">已完成</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task checked><span>创建 <code>script-os/</code> 目录树</span></label></li>
+        <li><label><input type="checkbox" data-task checked><span>README.md / ARCHITECTURE.md</span></label></li>
+        <li><label><input type="checkbox" data-task checked><span>.gitignore / .env.example / pyproject.toml</span></label></li>
+      </ul>
+    </div>
+
+    <div class="phase complete" data-phase-id="phase-2" data-source-heading="Phase 2 — Runtime Lib ✅ 已完成">
+      <div class="phase-head">
+        <span class="num">Phase 2</span>
+        <span class="ttl">Runtime Lib</span>
+        <span class="stat">已完成</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task checked><span><code>paths.py</code> — 路径解析</span></label></li>
+        <li><label><input type="checkbox" data-task checked><span><code>schema.py</code> — JSON 校验</span></label></li>
+        <li><label><input type="checkbox" data-task checked><span><code>registry.py</code> — artifact 索引</span></label></li>
+        <li><label><input type="checkbox" data-task checked><span><code>audit.py</code> — 留痕（JSONL）</span></label></li>
+        <li><label><input type="checkbox" data-task checked><span><code>artifact_store.py</code> — runtime 门面</span></label></li>
+        <li><label><input type="checkbox" data-task checked><span><code>diff.py</code> — 版本差异</span></label></li>
+      </ul>
+    </div>
+
+    <div class="phase progress" data-phase-id="phase-3" data-source-heading="Phase 3 — JSON Schemas 🔄 进行中（3/7）">
+      <div class="phase-head">
+        <span class="num">Phase 3</span>
+        <span class="ttl">JSON Schemas</span>
+        <span class="stat">进行中 3/7</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task checked><span><code>analysis.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task checked><span><code>characters.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task checked><span><code>outline.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>episode.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>trope_mapping.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>rewrite_seed.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>review.json</code></span></label></li>
+      </ul>
+    </div>
+
+    <div class="phase pending" data-phase-id="phase-4" data-source-heading="Phase 4 — MCP Server ⏳ 待开始">
+      <div class="phase-head">
+        <span class="num">Phase 4</span>
+        <span class="ttl">MCP Server</span>
+        <span class="stat">待开始</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task><span><code>server.py</code> — stdio MCP server 入口</span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>tools.py</code> — 6 个工具实现</span></label></li>
+        <li class="sub"><label><input type="checkbox" data-task><span><code>get_project_status</code></span></label></li>
+        <li class="sub"><label><input type="checkbox" data-task><span><code>list_artifacts</code></span></label></li>
+        <li class="sub"><label><input type="checkbox" data-task><span><code>load_artifact</code></span></label></li>
+        <li class="sub"><label><input type="checkbox" data-task><span><code>validate_draft</code></span></label></li>
+        <li class="sub"><label><input type="checkbox" data-task><span><code>diff_versions</code></span></label></li>
+        <li class="sub"><label><input type="checkbox" data-task><span><code>log_decision</code></span></label></li>
+      </ul>
+    </div>
+
+    <div class="phase pending" data-phase-id="phase-5" data-source-heading="Phase 5 — Hooks ⏳ 待开始">
+      <div class="phase-head">
+        <span class="num">Phase 5</span>
+        <span class="ttl">Hooks</span>
+        <span class="stat">待开始</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task><span><code>pre_state_write.py</code> — 边界 + 完整性</span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>post_state_write.py</code> — runtime 自动 commit</span></label></li>
+      </ul>
+    </div>
+
+    <div class="phase pending" data-phase-id="phase-6" data-source-heading="Phase 6 — Skills ⏳ 待开始">
+      <div class="phase-head">
+        <span class="num">Phase 6</span>
+        <span class="ttl">Skills</span>
+        <span class="stat">待开始</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task><span><code>workflow-advisor/SKILL.md</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>drama-analysis/SKILL.md</code> + 6 个 references</span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>rewrite-trope/SKILL.md</code> + references</span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>character-design/SKILL.md</code> + references</span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>long-arc-planning/SKILL.md</code> + references</span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>episode-writing/SKILL.md</code> + references</span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>script-polish/SKILL.md</code> + references</span></label></li>
+      </ul>
+    </div>
+
+    <div class="phase pending" data-phase-id="phase-7" data-source-heading="Phase 7 — 配置与脚本 ⏳ 待开始">
+      <div class="phase-head">
+        <span class="num">Phase 7</span>
+        <span class="ttl">配置与脚本</span>
+        <span class="stat">待开始</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task><span><code>scripts/init_project.py</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>.mcp.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>.claude/settings.json</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span><code>visual/README.md</code> 占位</span></label></li>
+      </ul>
+    </div>
+
+    <div class="phase pending" data-phase-id="phase-8" data-source-heading="Phase 8 — Smoke Test ⏳ 待开始">
+      <div class="phase-head">
+        <span class="num">Phase 8</span>
+        <span class="ttl">Smoke Test</span>
+        <span class="stat">待开始</span>
+      </div>
+      <ul class="checklist">
+        <li><label><input type="checkbox" data-task><span><code>init_project demo-test</code></span></label></li>
+        <li><label><input type="checkbox" data-task><span>写 characters draft，跑 <code>validate_draft</code> 确认</span></label></li>
+        <li><label><input type="checkbox" data-task><span>手动触发 commit，验证 registry / versions / audit</span></label></li>
+        <li><label><input type="checkbox" data-task><span>边界 hook 验证（故意带 <code>camera</code> 字段，hook 必须拒绝）</span></label></li>
+      </ul>
+    </div>
+
+  </div>
+  <details class="annotation" data-annotation-for="phases">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="risks" data-section-id="risks" data-source-heading="风险点 &amp; 应对">
+  <h2>风险点 &amp; 应对</h2>
+  <div class="table-wrap">
+    <table class="risk-table">
+      <thead><tr><th>风险</th><th>应对</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code 的 PreToolUse hook 只支持 shell command</td><td>hook 用 Python 写，<code>.claude/settings.json</code> 里 <code>command: python -m infra.hooks.pre_state_write</code></td></tr>
+        <tr><td>写入 episodes/E01.md 时无 schema 校验</td><td>Markdown artifact 跳过 jsonschema，但仍走 registry/version/audit</td></tr>
+        <tr><td>Skill discovery：Claude Code 加载 skills/ 路径</td><td>用 <code>.claude/settings.json</code> 显式声明 skill 目录</td></tr>
+        <tr><td>fast-agent 便携</td><td>SKILL.md 标准 frontmatter；hook 入口分离，其它 host 替换该入口即可</td></tr>
+        <tr><td>API key 占位</td><td>视觉层留 <code>.env.example</code>，v1 完全不读这些变量</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details class="annotation" data-annotation-for="risks">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+<section id="criteria" data-section-id="completion-criteria" data-source-heading="完成判定">
+  <h2>完成判定</h2>
+  <p>v1 算交付的硬条件（5 条全过）：</p>
+  <ol class="criteria">
+    <li><code>python -m scripts.init_project &lt;slug&gt;</code> 能创建项目骨架</li>
+    <li>Claude Code 打开仓库，7 个 skill 自动加载</li>
+    <li>任意 cognition skill 输出可写入 state，runtime 自动 version + registry + audit</li>
+    <li>MCP 6 个工具在 Claude Code 里被 LLM 调用（至少验证 get_project_status / load_artifact / validate_draft）</li>
+    <li>故意写一个含 <code>camera</code> 字段的 characters.json，hook 拒绝</li>
+  </ol>
+  <details class="annotation" data-annotation-for="completion-criteria">
+    <summary>+ 添加批注</summary>
+    <textarea placeholder="给这个章节加一段自然语言批注…" rows="3"></textarea>
+  </details>
+</section>
+
+</main>
+
+<button id="export-btn">导出 Markdown</button>
+
+<div id="export-modal" class="modal hidden" aria-hidden="true">
+  <div class="modal-inner">
+    <h3>导出预览</h3>
+    <p>下方为当前状态序列化的 Markdown。复制后可粘贴回 <code>IMPLEMENTATION-PLAN.md</code>。</p>
+    <textarea id="export-text" readonly></textarea>
+    <div class="modal-actions">
+      <button id="copy-btn" class="primary">复制到剪贴板</button>
+      <button id="close-modal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script type="text/markdown" id="src-md"># script-os 实施计划
+
+> 中文短剧 Creative OS — **剧本层 v1**
+>
+> 位置：`/Users/wangyansheng/code/drama-project/script-os/`
+>
+> 范围：完整 infra + 7 个 skill；视觉层只保留目录占位。
+
+## 总体目标
+
+让模型专注创作判断，把确定性行为全部下沉。Claude Code 通过对话生产剧本：爆款拆解、类型迁移、人设设计、长线结构、单集展开、语言润色。
+
+四层职责严格分离：
+
+- **A. Orchestration（编排）** — 只建议下一步，不做创作
+- **B. Cognition（认知）** — 唯一参与创作判断的层
+- **C. Infrastructure（基建）** — runtime，不参与审美
+- **D. Hooks（边界）** — 硬约束，不做"不够爽"类判断
+
+## 架构总览
+
+```
+script-os/
+├── infra/                  ← C + D 层
+│   ├── lib/                唯一事实源（paths/schema/registry/audit/artifact_store/diff）
+│   ├── mcp_server/         只读 + 预检 MCP（不暴露 save）
+│   └── hooks/              pre_state_write：边界 + 完整性
+├── skills/                 ← A + B 层
+│   ├── workflow-advisor/   A. 状态诊断 / 推荐下一步
+│   ├── drama-analysis/     B1. 爆款拆解 + 剧本诊断
+│   ├── rewrite-trope/      B2. 工业化类型迁移
+│   ├── character-design/   B3. 人设 + 关系张力
+│   ├── long-arc-planning/  B4. 长线结构
+│   ├── episode-writing/    B5. 单集展开
+│   └── script-polish/      B6. 中文短剧语言强化
+├── schemas/                JSON Schema：剧本层 artifact 数据契约
+├── projects/               运行时生成的剧本项目（每项目一个子目录）
+├── visual/                 视觉层占位（不在 v1 范围）
+├── scripts/                init_project / run_mcp 启动脚本
+├── .mcp.json               Claude Code 默认 MCP 配置
+└── .claude/                hooks 配置
+```
+
+## 关键设计决策
+
+| 项 | 决策 | 理由 |
+|---|---|---|
+| Skill 形态 | 标准 SKILL.md (frontmatter + body) | 便携到 fast-agent 等其它 host |
+| MCP 暴露能力 | 只读 + 预检（**不**暴露 save） | 持久化由 runtime 自动完成，不让 LLM 决定 versioning |
+| 持久化触发 | Claude 用 Write → PreToolUse hook 校验 → 通过则 PostToolUse 自动 version + registry + audit | 严格按 spec："Claude 生成内容 → Write/Edit → pre_state_write → runtime 接管" |
+| Lifecycle | 极简两态：`draft` / `release_ready` | 不引入 approved/deprecated；version 机制天然处理 |
+| 版本策略 | 自然单元全量替换 + 单调 int version | 不引入 JSONPatch；单元 = 编剧实际工作粒度（一集/一个角色/一个 outline） |
+| 边界 | Hook 拦截剧本层 artifact 出现 camera/lens/framing/storyboard_grammar 字段 | 把"视觉层"挡在剧本层外 |
+| API key | 占位 + .env.example，不接通 | v1 不到视觉层 |
+
+## 7 个 Skill 概要
+
+### A. Orchestration
+
+**workflow-advisor** — 创作导演 / 制片统筹
+
+输入：当前项目状态
+输出：next action suggestion + skill routing
+不写：剧情 / 对白 / 分镜
+
+### B. Cognition
+
+| Skill | 合并了 | 核心问题 |
+|---|---|---|
+| drama-analysis | hook/reversal/emotion/pacing/reveal 五种分析 | 为什么观众会继续看？ |
+| rewrite-trope | 类型迁移 / 工业化换皮 | 保留爽感机制，替换题材 |
+| character-design | 人设 + 关系张力 + 隐藏身份 | 人设服务于关系冲突 |
+| long-arc-planning | 20/40/80/100 集结构 | 不是分集标题，是阶段性高潮 |
+| episode-writing | 单集场景/对白/动作展开 | 不重设计长线，不写分镜 |
+| script-polish | 中文短剧语言强化 | 更短、更狠、更像演员说的话 |
+
+## Artifact 类型
+
+剧本层 v1 共 7 种 artifact：
+
+- `analysis` — drama-analysis 输出
+- `characters` — character-design 输出
+- `outline` — long-arc-planning 输出
+- `episode` — episode-writing 输出（Markdown 形式）
+- `trope_mapping` — rewrite-trope 输出
+- `rewrite_seed` — rewrite-trope 输出
+- `review` — reviewer 输出（reviewer 不阻塞，只提交 review artifact）
+
+## 项目状态目录布局
+
+```
+projects/<slug>/
+├── project.json                项目元数据
+├── state/
+│   ├── analysis/<id>.json
+│   ├── characters/<id>.json
+│   ├── outline/<id>.json
+│   ├── episodes/E<nn>.md
+│   ├── trope_mapping/<id>.json
+│   ├── rewrite_seed/<id>.json
+│   └── review/<id>.json
+├── versions/<type>/<id>.v<n>.{json,md}    历次版本
+├── registry.json                          artifact 索引（latest version / status）
+└── audit.jsonl                            留痕
+```
+
+## 实施阶段
+
+### Phase 1 — 顶层骨架 ✅ 已完成
+
+- [x] 创建 `script-os/` 目录树
+- [x] README.md / ARCHITECTURE.md
+- [x] .gitignore / .env.example / pyproject.toml
+
+### Phase 2 — Runtime Lib ✅ 已完成
+
+- [x] `infra/lib/paths.py` — 路径解析
+- [x] `infra/lib/schema.py` — JSON 校验
+- [x] `infra/lib/registry.py` — artifact 索引
+- [x] `infra/lib/audit.py` — 留痕（JSONL）
+- [x] `infra/lib/artifact_store.py` — runtime 门面（versioning + registry + audit）
+- [x] `infra/lib/diff.py` — 版本差异
+
+### Phase 3 — JSON Schemas 🔄 进行中（3/7）
+
+- [x] `schemas/analysis.json`
+- [x] `schemas/characters.json`
+- [x] `schemas/outline.json`
+- [ ] `schemas/episode.json`
+- [ ] `schemas/trope_mapping.json`
+- [ ] `schemas/rewrite_seed.json`
+- [ ] `schemas/review.json`
+
+### Phase 4 — MCP Server ⏳ 待开始
+
+- [ ] `infra/mcp_server/server.py` — stdio MCP server 入口
+- [ ] `infra/mcp_server/tools.py` — 6 个工具实现
+  - [ ] `get_project_status`
+  - [ ] `list_artifacts`
+  - [ ] `load_artifact`
+  - [ ] `validate_draft`
+  - [ ] `diff_versions`
+  - [ ] `log_decision`
+
+### Phase 5 — Hooks ⏳ 待开始
+
+- [ ] `infra/hooks/pre_state_write.py` — 边界 + 完整性
+- [ ] `infra/hooks/post_state_write.py` — runtime 自动 commit（version/registry/audit）
+
+### Phase 6 — Skills ⏳ 待开始
+
+- [ ] `skills/workflow-advisor/SKILL.md`
+- [ ] `skills/drama-analysis/SKILL.md` + 6 个 references
+- [ ] `skills/rewrite-trope/SKILL.md` + references
+- [ ] `skills/character-design/SKILL.md` + references
+- [ ] `skills/long-arc-planning/SKILL.md` + references
+- [ ] `skills/episode-writing/SKILL.md` + references
+- [ ] `skills/script-polish/SKILL.md` + references
+
+### Phase 7 — 配置与脚本 ⏳ 待开始
+
+- [ ] `scripts/init_project.py` — 新建剧本项目
+- [ ] `.mcp.json` — Claude Code MCP 配置
+- [ ] `.claude/settings.json` — hooks 注册
+- [ ] `visual/README.md` — 占位说明
+
+### Phase 8 — Smoke Test ⏳ 待开始
+
+- [ ] `python -m scripts.init_project demo-test --title "测试"`
+- [ ] 手动写一个 characters draft，跑 `validate_draft` MCP 工具确认 schema 通过
+- [ ] 手动触发 commit，确认 registry / versions / audit 都正确生成
+- [ ] 边界 hook 验证：故意带 `camera` 字段，hook 必须拒绝
+
+## 风险点 & 应对
+
+| 风险 | 应对 |
+|---|---|
+| Claude Code 的 PreToolUse hook 只支持 shell command，需 shell-out 到 Python | hook 本身用 Python 写，`.claude/settings.json` 里 `command: python -m infra.hooks.pre_state_write` |
+| 写入 episodes/E01.md 时无 schema 校验 | Markdown artifact 跳过 jsonschema，但仍走 registry/version/audit |
+| Skill discovery：Claude Code 加载 skills/ 路径 | 用 `.claude/settings.json` 显式声明 skill 目录 |
+| fast-agent 便携 | SKILL.md 用标准 frontmatter；hook 入口分离到 .claude/，其它 host 替换该入口即可 |
+| API key 占位 | 视觉层留 .env.example，v1 完全不读这些变量 |
+
+## 完成判定
+
+v1 算交付的硬条件：
+
+1. `python -m scripts.init_project <slug>` 能创建项目骨架
+2. 用 Claude Code 打开仓库，能看到 7 个 skill 自动加载
+3. 调用任意 cognition skill，输出可写入 state，runtime 自动 version + registry + audit
+4. MCP 6 个工具能在 Claude Code 里被 LLM 调用（验证至少 `get_project_status` / `load_artifact` / `validate_draft`）
+5. 故意写一个含 `camera` 字段的 characters.json，hook 拒绝
+
+满足以上 5 条，剧本层 v1 可交付。
+</script>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'mph:/Users/wangyansheng/code/drama-project/script-os/IMPLEMENTATION-PLAN.md';
+
+  // ---------- localStorage helpers ----------
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { phases: {}, notes: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        phases: parsed.phases || {},
+        notes: parsed.notes || {}
+      };
+    } catch (e) { return { phases: {}, notes: {} }; }
+  }
+  function saveStore(store) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+  const store = loadStore();
+
+  // ---------- Progress bar ----------
+  function recalcProgress() {
+    const boxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-task]'));
+    const total = boxes.length;
+    const done = boxes.filter(b => b.checked).length;
+    document.getElementById('prog-done').textContent = done;
+    document.getElementById('prog-total').textContent = total;
+    const pct = total ? Math.round(done / total * 100) : 0;
+    document.getElementById('prog-pct').textContent = pct;
+    document.getElementById('prog-fill').style.width = pct + '%';
+  }
+
+  // ---------- Checkbox wiring ----------
+  document.querySelectorAll('.phase').forEach((phase, pIdx) => {
+    const phaseId = phase.dataset.phaseId;
+    const boxes = phase.querySelectorAll('input[type="checkbox"][data-task]');
+    boxes.forEach((cb, i) => {
+      cb.dataset.taskIndex = String(i);
+      cb.dataset.phaseId = phaseId;
+      // Overlay localStorage state
+      const stored = store.phases?.[phaseId]?.[i];
+      if (typeof stored === 'boolean') cb.checked = stored;
+      cb.addEventListener('change', () => {
+        const s = loadStore();
+        s.phases = s.phases || {};
+        s.phases[phaseId] = s.phases[phaseId] || {};
+        s.phases[phaseId][i] = cb.checked;
+        saveStore(s);
+        recalcProgress();
+      });
+    });
+  });
+
+  // ---------- Annotation prefill (markdown markers + localStorage) ----------
+  function parseAnnotationsFromMarkdown(md) {
+    const out = {};
+    const re = /<!--\s*note:([a-z0-9-_]+)\s*-->\s*\n([\s\S]*?)<!--\s*\/note:\1\s*-->/g;
+    let m;
+    while ((m = re.exec(md)) !== null) {
+      const id = m[1];
+      const body = m[2]
+        .split(/\r?\n/)
+        .map(line => line.replace(/^>\s?(\*\*批注:\*\*\s*)?/, ''))
+        .join('\n')
+        .replace(/<!- - /g, '<!-- ')  // reverse our escape
+        .replace(/\s+$/g, '');
+      out[id] = body;
+    }
+    return out;
+  }
+  const srcMdEl = document.getElementById('src-md');
+  const srcMd = srcMdEl ? srcMdEl.textContent : '';
+  const mdAnnotations = parseAnnotationsFromMarkdown(srcMd);
+
+  document.querySelectorAll('details.annotation').forEach(det => {
+    const slot = det.dataset.annotationFor;
+    const ta = det.querySelector('textarea');
+    let text = '';
+    if (mdAnnotations[slot]) text = mdAnnotations[slot];
+    if (store.notes[slot]) text = store.notes[slot];  // ls overlays md
+    if (text) {
+      ta.value = text;
+      det.open = true;
+    }
+    ta.addEventListener('input', () => {
+      const s = loadStore();
+      s.notes = s.notes || {};
+      s.notes[slot] = ta.value;
+      saveStore(s);
+    });
+  });
+
+  recalcProgress();
+
+  // ---------- Export markdown ----------
+  function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  function buildMarkdown() {
+    let md = srcMd;
+
+    // 1. Replace phase checkboxes
+    document.querySelectorAll('.phase').forEach(phase => {
+      const heading = phase.dataset.sourceHeading;
+      const boxes = Array.from(phase.querySelectorAll('input[type="checkbox"][data-task]'));
+      // Locate `### <heading>` in source
+      const re = new RegExp('^### ' + escapeRegex(heading) + '$', 'm');
+      const m = re.exec(md);
+      if (!m) return;
+      const start = m.index + m[0].length;
+      const rest = md.slice(start);
+      // Find next ## or ### heading
+      const nextRe = /^(?:##|###) /m;
+      const nm = nextRe.exec(rest);
+      const end = nm ? start + nm.index : md.length;
+      let seg = md.slice(start, end);
+
+      let idx = 0;
+      seg = seg.replace(/^(\s*)-\s\[[ x]\]/gm, (full, prefix) => {
+        if (idx >= boxes.length) return full;
+        const checked = boxes[idx].checked;
+        idx++;
+        return prefix + '- [' + (checked ? 'x' : ' ') + ']';
+      });
+      md = md.slice(0, start) + seg + md.slice(end);
+    });
+
+    // 2. Replace annotation blocks
+    document.querySelectorAll('details.annotation').forEach(det => {
+      const slot = det.dataset.annotationFor;
+      const heading = det.parentElement.dataset.sourceHeading;
+      let text = det.querySelector('textarea').value.trim();
+      const blockRe = new RegExp('<!--\\s*note:' + escapeRegex(slot) + '\\s*-->[\\s\\S]*?<!--\\s*/note:' + escapeRegex(slot) + '\\s*-->', 'g');
+
+      if (!text) {
+        // Remove the existing block (and leading blank line) if any
+        md = md.replace(new RegExp('\\n?' + blockRe.source + '\\n?', 'g'), '\n');
+        return;
+      }
+
+      // Escape literal <!--  inside note text
+      const safeText = text.replace(/<!--/g, '<!- - ');
+      const lines = safeText.split(/\r?\n/);
+      const noteBlock = '<!-- note:' + slot + ' -->\n'
+        + '> **批注:** ' + lines[0] + '\n'
+        + lines.slice(1).map(l => '> ' + l).join('\n')
+        + (lines.length > 1 ? '\n' : '')
+        + '<!-- /note:' + slot + ' -->';
+
+      if (blockRe.test(md)) {
+        md = md.replace(blockRe, noteBlock);
+      } else {
+        // Insert after the section heading
+        const insertHeading = (heading || '').split('|')[0];
+        const headingRe = new RegExp('^## ' + escapeRegex(insertHeading) + '$', 'm');
+        const hm = headingRe.exec(md);
+        if (hm) {
+          const ip = hm.index + hm[0].length;
+          md = md.slice(0, ip) + '\n\n' + noteBlock + '\n' + md.slice(ip);
+        } else {
+          // Fallback: append at file end
+          if (!/^## 批注$/m.test(md)) md += '\n\n## 批注\n';
+          md += '\n' + noteBlock + '\n';
+        }
+      }
+    });
+
+    return md;
+  }
+
+  // ---------- Modal ----------
+  const modal = document.getElementById('export-modal');
+  const exportText = document.getElementById('export-text');
+  const exportBtn = document.getElementById('export-btn');
+  const closeBtn = document.getElementById('close-modal');
+  const copyBtn = document.getElementById('copy-btn');
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1800);
+  }
+
+  exportBtn.addEventListener('click', () => {
+    exportText.value = buildMarkdown();
+    modal.classList.remove('hidden');
+  });
+  closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.add('hidden');
+  });
+  copyBtn.addEventListener('click', () => {
+    exportText.select();
+    let ok = false;
+    try {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(exportText.value);
+        ok = true;
+      } else {
+        ok = document.execCommand('copy');
+      }
+    } catch (e) {}
+    showToast(ok ? '已复制到剪贴板' : '请手动复制');
+  });
+})();
+</script>
+
+</body>
+</html>
